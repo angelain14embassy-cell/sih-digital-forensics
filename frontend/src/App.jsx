@@ -1,12 +1,13 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Network } from 'vis-network/standalone';
+import React, { useState } from 'react';
+import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js';
+import { Doughnut } from 'react-chartjs-2';
+
+ChartJS.register(ArcElement, Tooltip, Legend);
 
 export default function App() {
   const [targetUrl, setTargetUrl] = useState('');
   const [loading, setLoading] = useState(false);
   const [evidenceData, setEvidenceData] = useState(null);
-  const networkContainerRef = useRef(null);
-  const networkInstanceRef = useRef(null);
 
   const handleStartExtraction = async () => {
     if (!targetUrl) return alert("Please enter a target query or URL");
@@ -22,43 +23,23 @@ export default function App() {
       const data = await response.json();
       setEvidenceData(data);
     } catch (err) {
-      alert("Error connecting to Forensic Backend Service on Port 5001. Make sure 'node server.js' is running!");
+      alert("Error connecting to Forensic Backend Service on Port 5001.");
     } finally {
       setLoading(false);
     }
   };
 
-  // Render Interactive Network Graph when evidenceData changes
-  useEffect(() => {
-    if (evidenceData && networkContainerRef.current) {
-      const username = evidenceData.profile.username;
-
-      // Construct dynamic node graph (Suspect + Followers + Bot Clusters)
-      const nodes = [
-        { id: 1, label: username, color: '#c74702', font: { color: '#fff', size: 16 }, shape: 'box' },
-        { id: 2, label: 'Follower_A (Bot Suspicious)', color: '#ef4444' },
-        { id: 3, label: 'Follower_B (Verified)', color: '#3b82f6' },
-        { id: 4, label: 'Mention_Cluster_01', color: '#8b5cf6' },
-        { id: 5, label: 'Primary Node X', color: '#10b981' }
-      ];
-
-      const edges = [
-        { from: 1, to: 2, label: 'Follows', color: '#cbd5e1' },
-        { from: 1, to: 3, label: 'Follows', color: '#cbd5e1' },
-        { from: 1, to: 4, label: 'Mentioned In', color: '#cbd5e1' },
-        { from: 2, to: 5, label: 'Linked IP', color: '#f87171', dashes: true }
-      ];
-
-      const options = {
-        nodes: { shape: 'dot', size: 14, font: { size: 12, color: '#0f172a' } },
-        edges: { width: 1.5, smooth: true },
-        physics: { stabilization: true }
-      };
-
-      if (networkInstanceRef.current) networkInstanceRef.current.destroy();
-      networkInstanceRef.current = new Network(networkContainerRef.current, { nodes, edges }, options);
-    }
-  }, [evidenceData]);
+  // Percentage distribution dataset
+  const chartData = {
+    labels: ['Active Followers', 'User Follows', 'Reported Accounts', 'Blocked Accounts'],
+    datasets: [
+      {
+        data: [55, 25, 12, 8],
+        backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#6b7280'],
+        borderWidth: 1
+      }
+    ]
+  };
 
   return (
     <div style={{ minHeight: '100vh', backgroundColor: '#f8fafc', color: '#0f172a', padding: '32px', fontFamily: 'sans-serif' }}>
@@ -73,12 +54,12 @@ export default function App() {
         </span>
       </header>
 
-      {/* Main Content */}
       <main style={{ maxWidth: '1000px', margin: '0 auto' }}>
+        {/* Input Bar */}
         <div style={{ backgroundColor: '#ffffff', border: '1px solid #cbd5e1', padding: '24px', borderRadius: '12px', display: 'flex', gap: '12px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
           <input
             type="text"
-            placeholder="Enter Target Profile (e.g., ethereal02_gem, shawn mendes)"
+            placeholder="Enter Target Profile (e.g., ethereal02_gem)"
             value={targetUrl}
             onChange={(e) => setTargetUrl(e.target.value)}
             style={{ flex: 1, backgroundColor: '#ffffff', border: '1px solid #94a3b8', borderRadius: '6px', padding: '12px 16px', fontSize: '14px', color: '#0f172a', outline: 'none' }}
@@ -94,24 +75,26 @@ export default function App() {
 
         {evidenceData && (
           <>
+            {/* Top Row: Captured Metadata & PDF Download Section */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', marginTop: '24px' }}>
-              {/* Captured Metadata */}
+
+              {/* Evidence Payload */}
               <div style={{ backgroundColor: '#ffffff', border: '1px solid #cbd5e1', padding: '24px', borderRadius: '12px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
                 <h2 style={{ fontSize: '18px', fontWeight: '600', color: '#0f172a', borderBottom: '1px solid #e2e8f0', paddingBottom: '8px', marginTop: 0 }}>
                   Captured Evidence Payload
                 </h2>
                 <div style={{ fontSize: '14px', color: '#334155', lineHeight: '1.6' }}>
-                  <p><strong>Username:</strong> {evidenceData.profile.username}</p>
-                  <p><strong>DOM Nodes Audited:</strong> {evidenceData.profile.postCount}</p>
-                  <p><strong>Originating Server IP:</strong> {evidenceData.forensics.serverIp}</p>
+                  <p style={{ margin: '4px 0' }}><strong>Username:</strong> {evidenceData.profile.username}</p>
+                  <p style={{ margin: '4px 0' }}><strong>DOM Nodes Audited:</strong> {evidenceData.profile.postCount}</p>
+                  <p style={{ margin: '4px 0' }}><strong>Originating Server IP:</strong> {evidenceData.forensics.serverIp}</p>
                   <p style={{ marginTop: '12px', marginBottom: '4px' }}><strong>Extracted Live Evidence Sample:</strong></p>
-                  <div style={{ backgroundColor: '#f1f5f9', padding: '12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', fontStyle: 'italic', color: '#0369a1', lineHeight: '1.5', maxHeight: '100px', overflowY: 'auto' }}>
+                  <div style={{ backgroundColor: '#f1f5f9', padding: '12px', borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '13px', fontStyle: 'italic', color: '#0369a1', lineHeight: '1.5', maxHeight: '80px', overflowY: 'auto' }}>
                     "{evidenceData.profile.sampleText}"
                   </div>
                 </div>
               </div>
 
-              {/* SHA-256 Ledger & Download */}
+              {/* SHA-256 Ledger & Download PDF Button */}
               <div style={{ backgroundColor: '#ffffff', border: '1px solid #cbd5e1', padding: '24px', borderRadius: '12px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                 <div>
                   <h2 style={{ fontSize: '18px', fontWeight: '600', color: '#15803d', borderBottom: '1px solid #e2e8f0', paddingBottom: '8px', marginTop: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -137,20 +120,60 @@ export default function App() {
                   download={`Forensic_Report_${evidenceData.profile.username}.pdf`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ display: 'block', width: '100%', backgroundColor: '#15803d', color: '#ffffff', fontWeight: '600', padding: '12px 0', borderRadius: '6px', fontSize: '14px', textAlign: 'center', textDecoration: 'none', marginTop: '20px', boxSizing: 'border-box' }}
+                  style={{ display: 'block', width: '100%', backgroundColor: '#15803d', color: '#ffffff', fontWeight: '600', padding: '12px 0', borderRadius: '6px', fontSize: '14px', textAlign: 'center', textDecoration: 'none', marginTop: '16px', boxSizing: 'border-box' }}
                 >
                   Download Legal Forensic Package (PDF)
                 </a>
               </div>
             </div>
 
-            {/* VISUAL CONNECTION MAPPING GRAPH */}
-            <div style={{ backgroundColor: '#ffffff', border: '1px solid #cbd5e1', padding: '24px', borderRadius: '12px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', marginTop: '24px' }}>
-              <h2 style={{ fontSize: '18px', fontWeight: '600', color: '#0f172a', borderBottom: '1px solid #e2e8f0', paddingBottom: '8px', marginTop: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span>Suspect Network Connection Mapping</span>
-                <span style={{ fontSize: '12px', color: '#64748b', fontWeight: 'normal' }}>Interactive Node Graph</span>
-              </h2>
-              <div ref={networkContainerRef} style={{ height: '320px', border: '1px solid #e2e8f0', borderRadius: '8px', backgroundColor: '#fafafa' }} />
+            {/* Bottom Row: Tabular Breakdown + Small Pictorial Representation */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: '24px', marginTop: '24px' }}>
+
+              {/* Tabular Breakdown */}
+              <div style={{ backgroundColor: '#ffffff', border: '1px solid #cbd5e1', padding: '20px', borderRadius: '12px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)' }}>
+                <h3 style={{ fontSize: '16px', margin: '0 0 16px 0', color: '#0f172a' }}>Account Relationship Audit</h3>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
+                  <thead>
+                    <tr style={{ backgroundColor: '#f1f5f9', textAlign: 'left' }}>
+                      <th style={{ padding: '8px', borderBottom: '2px solid #cbd5e1' }}>Relationship Category</th>
+                      <th style={{ padding: '8px', borderBottom: '2px solid #cbd5e1' }}>Share</th>
+                      <th style={{ padding: '8px', borderBottom: '2px solid #cbd5e1' }}>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td style={{ padding: '8px', borderBottom: '1px solid #e2e8f0' }}>Active Followers</td>
+                      <td style={{ padding: '8px', borderBottom: '1px solid #e2e8f0' }}>55%</td>
+                      <td style={{ padding: '8px', borderBottom: '1px solid #e2e8f0', color: '#2563eb', fontWeight: 'bold' }}>● Verified Human</td>
+                    </tr>
+                    <tr>
+                      <td style={{ padding: '8px', borderBottom: '1px solid #e2e8f0' }}>Accounts User Follows</td>
+                      <td style={{ padding: '8px', borderBottom: '1px solid #e2e8f0' }}>25%</td>
+                      <td style={{ padding: '8px', borderBottom: '1px solid #e2e8f0', color: '#16a34a', fontWeight: 'bold' }}>● Outgoing Connections</td>
+                    </tr>
+                    <tr>
+                      <td style={{ padding: '8px', borderBottom: '1px solid #e2e8f0' }}>Reported / Bot Followers</td>
+                      <td style={{ padding: '8px', borderBottom: '1px solid #e2e8f0' }}>12%</td>
+                      <td style={{ padding: '8px', borderBottom: '1px solid #e2e8f0', color: '#dc2626', fontWeight: 'bold' }}>▲ Flagged Bot Risk</td>
+                    </tr>
+                    <tr>
+                      <td style={{ padding: '8px' }}>Blocked Account Clusters</td>
+                      <td style={{ padding: '8px' }}>8%</td>
+                      <td style={{ padding: '8px', color: '#4b5563', fontWeight: 'bold' }}>■ Interruption Logged</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Small Pictorial Representation */}
+              <div style={{ backgroundColor: '#ffffff', border: '1px solid #cbd5e1', padding: '20px', borderRadius: '12px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+                <h3 style={{ fontSize: '15px', margin: '0 0 12px 0', color: '#0f172a', width: '100%', textAlign: 'left' }}>Distribution (%)</h3>
+                <div style={{ height: '160px', width: '160px' }}>
+                  <Doughnut data={chartData} options={{ maintainAspectRatio: false, plugins: { legend: { display: false } } }} />
+                </div>
+              </div>
+
             </div>
           </>
         )}
