@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "apify-client": "^2.25.0",
     "puppeteer": "^25.8.0"
   }
 }
